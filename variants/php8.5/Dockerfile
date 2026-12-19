@@ -42,10 +42,12 @@ RUN docker-php-ext-configure \
     && docker-php-ext-install -j$(nproc) \
     mbstring zip gd xml pdo pdo_pgsql pdo_mysql soap pgsql mysqli gmp
 
-# PECL拡張のビルド
-RUN pecl channel-update pecl.php.net \
-    && pecl install memcached \
-    && docker-php-ext-enable memcached
+# PIE拡張のビルド (PECLは非推奨のためPIEを使用)
+COPY --from=ghcr.io/php/pie:bin /pie /usr/bin/pie
+# 安定版が未対応のPHPバージョン(8.6等)では開発版にフォールバック
+RUN (pie install php-memcached/php-memcached \
+    || pie install php-memcached/php-memcached:dev-master) \
+    && php -m | grep -q memcached
 
 # ==========================================
 # Runtime Stage: PHPのみ
