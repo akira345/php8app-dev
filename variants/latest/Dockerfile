@@ -1,7 +1,7 @@
 # ==========================================
-# Build Stage 2: PHP拡張ビルド環境 (PHP 8.5対応)
+# Build Stage 2: PHP拡張ビルド環境
 # ==========================================
-FROM php:8.5-apache-trixie AS php-builder
+FROM php:8.6-apache-trixie AS php-builder
 
 # Setting locale
 RUN apt-get update \
@@ -36,11 +36,11 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
     libonig-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# PHP拡張の構成とビルド（PHP 8.5では intl と opcache はビルトイン）
+# PHP拡張の構成とビルド
 RUN docker-php-ext-configure \
     gd --with-freetype=/usr/include/ --with-jpeg=/usr/include/ \
     && docker-php-ext-install -j$(nproc) \
-    mbstring zip gd xml pdo pdo_pgsql pdo_mysql soap pgsql mysqli gmp
+    mbstring zip gd xml pdo pdo_pgsql pdo_mysql soap pgsql mysqli gmp intl opcache
 
 # PECL拡張のビルド
 RUN pecl channel-update pecl.php.net \
@@ -50,7 +50,7 @@ RUN pecl channel-update pecl.php.net \
 # ==========================================
 # Runtime Stage: PHPのみ
 # ==========================================
-FROM php:8.5-apache-trixie
+FROM php:8.6-apache-trixie
 
 # 日本ロケール設定
 RUN apt-get update \
@@ -66,7 +66,7 @@ ENV DOCUMENT_ROOT=/var/www/web/html
 ENV MEMCACHED_HOST=memcached_srv
 COPY .bashrc /root/
 
-ENV ADMINER_VERSION=6.0.2
+ENV ADMINER_VERSION=6.3.3
 
 
 # PHP機能拡張に必要なものをインストール
@@ -98,12 +98,12 @@ COPY --from=php-builder /usr/local /usr/local
 
 
 # PostgreSQL関連のパッケージをインストール
-# install postgresql18 client
+# install postgresql19 client
 RUN apt-get update && apt-get install --no-install-recommends -y wget gnupg gnupg2 gnupg1\
     && curl -LfsS https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/postgres-archive-keyring.gpg \
     && sh -c 'echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/postgres-archive-keyring.gpg] http://apt.postgresql.org/pub/repos/apt/ trixie-pgdg main" | tee /etc/apt/sources.list.d/pgdg.list' \
     && apt-get update \
-    && apt-get install --no-install-recommends -y postgresql-client-18
+    && apt-get install --no-install-recommends -y postgresql-client-19
 
 # copy from custom php.ini file
 COPY php.ini /usr/local/etc/php/

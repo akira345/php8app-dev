@@ -1,7 +1,7 @@
 # ==========================================
 # Python Stage: 公式Pythonイメージを使用
 # ==========================================
-FROM python:3.15-rc-slim-trixie AS python-stage
+FROM python:3.15-slim-trixie AS python-stage
 
 # 必要なPython関係ファイルを固める（シンボリックリンクがコピーできない対策）
 RUN tar czf python.tar.gz /usr/local/bin/python* \  
@@ -78,7 +78,7 @@ ENV DOCUMENT_ROOT=/var/www/web/html
 ENV MEMCACHED_HOST=memcached_srv
 COPY .bashrc /root/
 
-ENV ADMINER_VERSION=6.0.2
+ENV ADMINER_VERSION=6.3.3
 
 
 # PHP機能拡張に必要なものをインストール
