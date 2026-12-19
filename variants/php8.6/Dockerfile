@@ -1,5 +1,5 @@
 # ==========================================
-# Build Stage 2: PHP拡張ビルド環境
+# Build Stage 2: PHP拡張ビルド環境 (PHP 8.5以降対応)
 # ==========================================
 FROM php:8.6-apache-trixie AS php-builder
 
@@ -36,11 +36,11 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
     libonig-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# PHP拡張の構成とビルド
+# PHP拡張の構成とビルド（PHP 8.5以降では intl と opcache はビルトイン）
 RUN docker-php-ext-configure \
     gd --with-freetype=/usr/include/ --with-jpeg=/usr/include/ \
     && docker-php-ext-install -j$(nproc) \
-    mbstring zip gd xml pdo pdo_pgsql pdo_mysql soap pgsql mysqli gmp intl opcache
+    mbstring zip gd xml pdo pdo_pgsql pdo_mysql soap pgsql mysqli gmp
 
 # PECL拡張のビルド
 RUN pecl channel-update pecl.php.net \
