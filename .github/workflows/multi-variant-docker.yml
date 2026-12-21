@@ -20,6 +20,9 @@ on:
   schedule:
     - cron: "0 0 1 * *"  # 毎月1日午前0時（UTC）に実行
 
+permissions:
+  contents: read
+
 jobs:
   setup-matrix:
     runs-on: ubuntu-latest
@@ -27,8 +30,9 @@ jobs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up build matrix
         id: set-matrix
@@ -86,41 +90,47 @@ jobs:
         variant: ${{ fromJson(needs.setup-matrix.outputs.matrix) }}
     
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Check variant directory
+        env:
+          VARIANT: ${{ matrix.variant }}
         run: |
-          if [ ! -d "variants/${{ matrix.variant }}" ]; then
-            echo "Error: variants/${{ matrix.variant }} directory not found."
+          if [ ! -d "variants/$VARIANT" ]; then
+            echo "Error: variants/$VARIANT directory not found."
             exit 1
           fi
-          if [ ! -f "variants/${{ matrix.variant }}/Dockerfile" ]; then
-            echo "Error: Dockerfile not found in variants/${{ matrix.variant }}."
+          if [ ! -f "variants/$VARIANT/Dockerfile" ]; then
+            echo "Error: Dockerfile not found in variants/$VARIANT."
             exit 1
           fi
-          echo "Building variant: ${{ matrix.variant }}"
+          echo "Building variant: $VARIANT"
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Login to DockerHub Container Registry
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
       - name: Generate tags
         id: tags
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKER_IMAGENAME: ${{ secrets.DOCKER_IMAGENAME }}
+          VARIANT: ${{ matrix.variant }}
         run: |
-          BASE_TAG="${{ secrets.DOCKERHUB_USERNAME }}/${{ secrets.DOCKER_IMAGENAME }}:${{ matrix.variant }}"
+          BASE_TAG="$DOCKERHUB_USERNAME/$DOCKER_IMAGENAME:$VARIANT"
           TAGS="$BASE_TAG"
           
           echo "tags=$TAGS" >> $GITHUB_OUTPUT
           echo "Building tags: $TAGS"
 
       - name: Build and push Docker image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: variants/${{ matrix.variant }}
           push: true
