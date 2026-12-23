@@ -1,7 +1,7 @@
 # ==========================================
 # Build Stage 2: PHP拡張ビルド環境 (PHP 8.5以降対応)
 # ==========================================
-FROM php:8.5-apache-trixie AS php-builder
+FROM php:8.6-apache-trixie AS php-builder
 
 # Setting locale
 RUN apt-get update \
@@ -52,7 +52,7 @@ RUN (pie install php-memcached/php-memcached \
 # ==========================================
 # Runtime Stage: PHPのみ
 # ==========================================
-FROM php:8.5-apache-trixie
+FROM php:8.6-apache-trixie
 
 # 日本ロケール設定
 RUN apt-get update \
